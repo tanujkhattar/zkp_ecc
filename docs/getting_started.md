@@ -481,6 +481,8 @@ cargo run --release -p example_zkp_prove -- \
     --demanded-max-non-clifford-count 128 \
     --demanded-max-circuit-instructions 1000 \
     --demanded-num-samples 128 \
+    --adder-bit-width 64 \
+    --num-repetitions 1 \
     --proof-out-path docs/example_data/iadd64_proof.bin \
     --vkey-out-path docs/example_data/iadd64_vkey.bin
 ```
@@ -538,10 +540,12 @@ outputs:
 > struct CommandLineArgs {
 >     #[arg(long)] proof_path: String,
 >     #[arg(long)] example_zkp_fuzzer_machine_code_path: String,
->     #[arg(long)] demanded_max_qubit_count: u32,
->     #[arg(long)] demanded_max_non_clifford_count: u32,
->     #[arg(long)] demanded_max_circuit_instructions: u32,
->     #[arg(long)] demanded_num_samples: u32,
+>     #[arg(long)] demanded_max_qubit_count: u64,
+>     #[arg(long)] demanded_max_non_clifford_count: u64,
+>     #[arg(long)] demanded_max_circuit_instructions: u64,
+>     #[arg(long)] demanded_num_samples: u64,
+>     #[arg(long, default_value_t = 64)] demanded_adder_bit_width: u64,
+>     #[arg(long, default_value_t = 1)] demanded_num_repetitions: u64,
 > }
 > 
 > #[tokio::main]
@@ -557,18 +561,24 @@ outputs:
 >         .map(|b| format!("{:02x}", b))
 >         .collect();
 >     println!("proof.circuit_ops_sha_256 = {}", circuit_hash_hex_string);
->     let proof_demanded_num_samples = public_values.read::<u32>();
->     let proof_demanded_max_qubit_count = public_values.read::<u32>();
->     let proof_demanded_max_non_clifford_count = public_values.read::<u32>();
->     let proof_demanded_max_circuit_instructions = public_values.read::<u32>();
+>     let proof_demanded_num_samples = public_values.read::<u64>();
+>     let proof_demanded_max_qubit_count = public_values.read::<u64>();
+>     let proof_demanded_max_non_clifford_count = public_values.read::<u64>();
+>     let proof_demanded_max_circuit_instructions = public_values.read::<u64>();
+>     let proof_demanded_adder_bit_width = public_values.read::<u64>();
+>     let proof_demanded_num_repetitions = public_values.read::<u64>();
 >     println!("proof.demanded_num_samples = {}", proof_demanded_num_samples);
 >     println!("proof.demanded_max_qubit_count = {}", proof_demanded_max_qubit_count);
 >     println!("proof.demanded_max_non_clifford_count = {}", proof_demanded_max_non_clifford_count);
 >     println!("proof.demanded_max_circuit_instructions = {}", proof_demanded_max_circuit_instructions);
+>     println!("proof.demanded_adder_bit_width = {}", proof_demanded_adder_bit_width);
+>     println!("proof.demanded_num_repetitions = {}", proof_demanded_num_repetitions);
 >     assert!(proof_demanded_num_samples >= args.demanded_num_samples, "Failed to verify: demanded_num_samples not satisfied by proof");
 >     assert!(proof_demanded_max_qubit_count <= args.demanded_max_qubit_count, "Failed to verify: demanded_max_qubit_count not satisfied by proof");
 >     assert!(proof_demanded_max_non_clifford_count <= args.demanded_max_non_clifford_count, "Failed to verify: demanded_max_non_clifford_count not satisfied by proof");
 >     assert!(proof_demanded_max_circuit_instructions <= args.demanded_max_circuit_instructions, "Failed to verify: demanded_max_circuit_instructions not satisfied by proof");
+>     assert!(proof_demanded_adder_bit_width == args.demanded_adder_bit_width, "Failed to verify: demanded_adder_bit_width not satisfied by proof");
+>     assert!(proof_demanded_num_repetitions == args.demanded_num_repetitions, "Failed to verify: demanded_num_repetitions not satisfied by proof");
 >     let proof_42 = public_values.read::<u8>();
 >     assert!(proof_42 == 42, "Failed to verify: fuzzer didn't end by unnecessarily committing a 42.");
 > 
@@ -607,6 +617,8 @@ cargo run --release -p example_zkp_verify -- \
     --demanded-max-non-clifford-count 128 \
     --demanded-max-circuit-instructions 1000 \
     --demanded-num-samples 128 \
+    --demanded-adder-bit-width 64 \
+    --demanded-num-repetitions 1 \
     --proof-path docs/example_data/iadd64_proof.bin \
     --example-zkp-fuzzer-machine-code-path ${MACHINE_CODE_PATH}
 ```
@@ -617,6 +629,8 @@ cargo run --release -p example_zkp_verify -- \
 > proof.demanded_max_qubit_count = 128
 > proof.demanded_max_non_clifford_count = 128
 > proof.demanded_max_circuit_instructions = 1000
+> proof.demanded_adder_bit_width = 64
+> proof.demanded_num_repetitions = 1
 > ✅ Proof passed verification.
 > ```
 

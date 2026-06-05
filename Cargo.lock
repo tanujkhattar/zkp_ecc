@@ -2724,7 +2724,9 @@ name = "example_zkp_prove"
 version = "0.0.0"
 dependencies = [
  "bincode",
+ "chrono",
  "clap",
+ "sp1-cluster-utils",
  "sp1-sdk",
  "tokio",
  "zkp_ecc-lib",
