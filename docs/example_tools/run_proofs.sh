@@ -35,8 +35,8 @@ while [[ "$#" -gt 0 ]]; do
             echo "  --kmx <path>               Path to .kmx file (Required)"
             echo "  --elf <path>               Path to compiled fuzzer ELF (Default: docs/example_data/iadd64_fuzzer.elf)"
             echo "  --qubit-counts <int>       Max qubit count demand (Required)"
-            echo "  --toffoli-counts <int>     Max non-Clifford count demand (Required)"
-            echo "  --total-ops <int>          Max circuit instructions demand (Required)"
+            echo "  --toffoli-counts <int>     Max non-Clifford count demand for 1 repetition (Required)"
+            echo "  --total-ops <int>          Max circuit instructions demand for 1 repetition (Required)"
             echo "  --adder-bit-width <int>    Bit width of the adder (Default: 64)"
             exit 0
             ;;
@@ -107,6 +107,10 @@ mkdir -p "$REPO_ROOT/proofs/$FNAME"
 cd "$REPO_ROOT"
 
 for nrep in $NUM_REPETITIONS; do
+    # Calculate scaled demands for the current repetition count
+    SCALED_TOFFOLI=$((TOFFOLI_COUNTS * nrep))
+    SCALED_TOTAL_OPS=$((TOTAL_OPS * nrep))
+
     for nshots in $NUM_SHOTS; do
         echo "=========================================================================="
         echo "Running Proof for reps: $nrep, shots: $nshots in $PROVING_MODE mode"
@@ -121,8 +125,8 @@ for nrep in $NUM_REPETITIONS; do
             --example-zkp-fuzzer-machine-code-path "$ELF" \
             --circuit-path "$KMX" \
             --demanded-max-qubit-count "$QUBIT_COUNTS" \
-            --demanded-max-non-clifford-count "$TOFFOLI_COUNTS" \
-            --demanded-max-circuit-instructions "$TOTAL_OPS" \
+            --demanded-max-non-clifford-count "$SCALED_TOFFOLI" \
+            --demanded-max-circuit-instructions "$SCALED_TOTAL_OPS" \
             --demanded-num-samples "$nshots" \
             --adder-bit-width "$ADDER_BIT_WIDTH" \
             --num-repetitions "$nrep" \
@@ -138,8 +142,8 @@ for nrep in $NUM_REPETITIONS; do
         # Run with same RUSTFLAGS as prover to avoid recompiling shared dependencies
         RUSTFLAGS="$PROVER_RUSTFLAGS" cargo run --release -p example_zkp_verify -- \
             --demanded-max-qubit-count "$QUBIT_COUNTS" \
-            --demanded-max-non-clifford-count "$TOFFOLI_COUNTS" \
-            --demanded-max-circuit-instructions "$TOTAL_OPS" \
+            --demanded-max-non-clifford-count "$SCALED_TOFFOLI" \
+            --demanded-max-circuit-instructions "$SCALED_TOTAL_OPS" \
             --demanded-num-samples "$nshots" \
             --demanded-adder-bit-width "$ADDER_BIT_WIDTH" \
             --demanded-num-repetitions "$nrep" \
